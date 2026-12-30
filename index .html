@@ -1,0 +1,1385 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}#aparcar .tools{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 8px}
+#c4r .c4-board{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;background:#2b4fa0;padding:10px;border-radius:16px;width:100%;max-width:420px;margin:0 auto}
+#c4r .c4-col{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;cursor:pointer;background:transparent;border:none;padding:0;min-height:0}
+#c4r .c4-col:disabled{cursor:default}
+#c4r .c4-cell{aspect-ratio:1;border-radius:50%;background:var(--bg);box-shadow:inset 0 3px 6px rgba(0,0,0,.25)}
+#c4r .c4-cell.p1{background:#e5484d}
+#c4r .c4-cell.p2{background:#eab308}
+#c4r .c4-cell.win{outline:3px solid #fff;outline-offset:-3px}
+#c4r .c4-col:not(:disabled):hover .c4-cell:not(.p1):not(.p2){background:#ffffff40}
+#c4r .c4-status{min-height:1.6em;margin:8px 0 14px;font-weight:600;text-align:center}
+#c4r .c4-dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;margin-right:6px}
+#c4r .c4-scores{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:14px;color:var(--muted)}
+#c4r .c4-scores b{color:var(--fg)}
+</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Lógica y cálculo</title>
+<meta name="claude:search" content="Dos juegos de nivel fácil en español. Caballeros y escuderos: deducir quién dice la verdad a partir de frases, unos 60 minutos. Cadena de cálculos: operaciones con dos huecos que hay que adivinar, números u operadores, unos 60 minutos. Con tiempos y resultados.">
+<style>
+:root{--bg:#f4f6f8;--fg:#14202e;--muted:#5b6b7d;--card:#ffffff;--line:#d5dde6;--accent:#1d5fd0;--ok:#15803d;--bad:#b42318;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0d131b;--fg:#e6edf5;--muted:#8fa0b5;--card:#16202c;--line:#2a3747;--accent:#7aa9ff;--ok:#4ade80;--bad:#fb7185;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d131b;--fg:#e6edf5;--muted:#8fa0b5;--card:#16202c;--line:#2a3747;--accent:#7aa9ff;--ok:#4ade80;--bad:#fb7185;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px;max-width:640px;margin-inline:auto}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;text-wrap:balance;margin:0}
+h1{font-size:1.9rem;letter-spacing:-.01em}
+h2{font-size:1.3rem}
+header p{margin:.4rem 0 0;color:var(--muted)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 8px}
+button{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;min-height:44px}
+button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.game{margin-top:12px}
+.rules{color:var(--muted);margin:0 0 14px}
+.bar{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin-bottom:8px}
+.progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:14px}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.person{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 8px;border-top:1px solid var(--line)}
+.person:first-child{border-top:0}
+.person.wrong{box-shadow:inset 3px 0 0 var(--bad)}
+.person.right{box-shadow:inset 3px 0 0 var(--ok)}
+.who{min-width:0;flex:1 1 220px}
+.who b{font-family:"Space Grotesk",Inter,sans-serif}
+.who p{margin:.2rem 0 0;color:var(--fg)}
+.toggle{display:flex;gap:6px;flex-wrap:wrap}
+.row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.msg{min-height:1.5em;margin:10px 0 0}
+.ok{color:var(--ok)}
+.bad{color:var(--bad)}
+.muted{color:var(--muted)}
+.end{text-align:left}
+.end p{margin:.4rem 0}
+.sum{font-size:1.1rem}
+.calc{text-align:center;padding:24px 16px}
+.expr{font-family:"Space Grotesk",Inter,sans-serif;font-size:clamp(1.6rem,7vw,2.6rem);font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.9}
+.expr .blank{font:inherit;font-size:inherit;width:4.2ch;padding:2px 6px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--fg);text-align:center;min-height:44px;vertical-align:middle;font-variant-numeric:tabular-nums}
+.expr select.blank{width:auto;padding:2px 8px}
+.expr .blank:focus-visible{border-color:var(--accent)}
+.expr .blank.ok{border-color:var(--ok);color:var(--ok)}
+.expr .blank.bad{border-color:var(--bad);color:var(--bad)}
+.expr .blank:disabled{opacity:1}
+.letters{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:14px}
+.letters label{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:1.3rem;display:flex;align-items:center;gap:6px}
+.letters input{font:inherit;font-size:1.4rem;width:3ch;padding:4px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--fg);text-align:center;min-height:44px;font-variant-numeric:tabular-nums}
+.letters input:focus-visible{border-color:var(--accent)}
+.letters input.ok{border-color:var(--ok);color:var(--ok)}
+.letters input.bad{border-color:var(--bad);color:var(--bad)}
+.howto{margin:12px 0 4px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 16px}
+.howto summary{cursor:pointer;font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;padding:12px 0;min-height:44px}
+.howto ol,.howto ul{margin:0 0 14px;padding-left:1.2rem}
+.howto li{margin:.3rem 0}
+.howto p{margin:.4rem 0 .6rem}
+#anillos #an-board{display:flex;gap:8px;justify-content:center;align-items:flex-end;padding:16px 6px 8px}
+#anillos .an-tube{position:relative;display:flex;flex-direction:column-reverse;align-items:center;gap:6px;width:54px;height:268px;margin:0;padding:10px 0 8px;min-height:0;background:var(--bg);border:2px solid var(--line);border-top:none;border-radius:0 0 28px 28px;cursor:pointer}
+#anillos .an-tube::before{content:"";position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:6px;height:100%;background:var(--line);border-radius:3px}
+#anillos .an-ring{position:relative;z-index:1;display:block;flex:none;width:42px;height:16px;border:5px solid;border-radius:50%;transition:transform .15s}
+#anillos .an-ring.lift{transform:translateY(-10px)}
+#anillos .an-tube.sel{outline:3px solid var(--accent);outline-offset:2px}
+#anillos .an-tube.done{border-color:var(--ok)}
+#anillos button:disabled{opacity:.45;cursor:default}
+#anillos .an-win{color:var(--ok);font-weight:700;font-size:1.2rem}
+#anillos .msg{text-align:center}
+</style>
+
+<header>
+  <h1>Lógica y cálculo</h1>
+  <p>Nueve juegos de lógica y cálculo, cada uno en nivel fácil. El tiempo previsto es de unos 60 minutos para una persona con ritmo normal.</p>
+</header>
+
+<nav class="tabs" aria-label="Juegos">
+  <button data-tab="logica" aria-pressed="true">Caballeros y escuderos</button>
+  <button data-tab="calculo" aria-pressed="false">Cadena de cálculos</button>
+  <button data-tab="letras" aria-pressed="false">Letras y números</button>
+  <button data-tab="rayos" aria-pressed="false">Flujo de luz</button>
+  <button data-tab="hex" aria-pressed="false">Hexágonos</button>
+  <button data-tab="razona" aria-pressed="false">Razonamiento</button>
+  <button data-tab="anillos" aria-pressed="false">Anillos de colores</button>
+  <button data-tab="c4r" aria-pressed="false">Cuatro en raya</button>
+  <button data-tab="puentes" aria-pressed="false">Puentes</button>
+</nav>
+
+<section id="logica" class="game">
+  <details class="howto">
+    <summary>Cómo se juega</summary>
+    <ol>
+      <li>Hay 8 acertijos. Cada uno tiene 4 personas (Ana, Bruno, Clara y Dimas) y una frase de cada una.</li>
+      <li>Cada persona es <b>caballero</b>, que siempre dice la verdad, o <b>escudero</b>, que siempre miente.</li>
+      <li>Pulsa Caballero o Escudero para marcar a cada persona. Debes marcar a las cuatro antes de comprobar.</li>
+      <li>Pulsa Comprobar. Las respuestas correctas se muestran en verde y las incorrectas en rojo.</li>
+      <li>Cuando aciertes todo, pulsa Siguiente. Al final verás cuántos has resuelto y el tiempo total.</li>
+    </ol>
+    <p>Consejo: busca primero una frase que pueda ser verdad o mentira sin contradecirse. Por ejemplo, si una persona dice que es escudero y tú la marcas como caballero, esa frase quedaría contradicha.</p>
+  </details>
+  <p class="rules">Cada persona es caballero, que siempre dice la verdad, o escudero, que siempre miente. Lee lo que dice cada una y marca quién es. Hay 8 acertijos.</p>
+  <div class="bar"><span id="lg-prog"></span><span id="lg-time">0:00</span></div>
+  <div class="progress"><i id="lg-bar"></i></div>
+  <div class="card" id="lg-card"></div>
+  <div class="row">
+    <button id="lg-check" class="primary">Comprobar</button>
+    <button id="lg-next" hidden>Siguiente</button>
+  </div>
+  <p id="lg-msg" class="msg" aria-live="polite"></p>
+  <div id="lg-end" class="card end" hidden></div>
+</section>
+
+<section id="calculo" class="game" hidden>
+  <details class="howto">
+    <summary>Cómo se juega</summary>
+    <ol>
+      <li>Hay 30 operaciones. Cada una tiene dos huecos (☐) y un resultado ya escrito.</li>
+      <li>Un hueco puede ser un número, que escribes en el recuadro, o un signo, que eliges en el desplegable.</li>
+      <li>Adivina lo que falta a partir del resultado. Solo hay una combinación posible.</li>
+      <li>Pulsa Responder. Si acertaste, verás "Correcto" con el tiempo que tardaste. Si no, verás la operación completa.</li>
+      <li>Pulsa Siguiente para pasar a la siguiente operación.</li>
+    </ol>
+    <p>Recuerda que las multiplicaciones y divisiones se hacen antes que las sumas y restas. Por ejemplo, en 2 + 3 × 4 el resultado es 14, no 20.</p>
+  </details>
+  <p class="rules">Son 30 operaciones combinadas con dos huecos (☐) cada una. Puede faltar un número o un signo. Adivínalos a partir del resultado, escríbelos y pulsa Responder. Multiplicar y dividir van antes que sumar y restar.</p>
+  <div class="bar"><span id="ca-prog"></span><span id="ca-time">0:00</span></div>
+  <div class="progress"><i id="ca-bar"></i></div>
+  <div class="card calc" id="ca-card">
+    <form id="ca-form">
+      <div class="expr" id="ca-q"></div>
+      <div class="row" style="justify-content:center">
+        <button type="submit" id="ca-sub" class="primary">Responder</button>
+      </div>
+    </form>
+    <p id="ca-fb" class="msg" aria-live="polite"></p>
+    <div class="row" style="justify-content:center">
+      <button id="ca-next" hidden>Siguiente</button>
+    </div>
+  </div>
+  <div id="ca-end" class="card end" hidden></div>
+</section>
+
+<section id="letras" class="game" hidden>
+  <details class="howto">
+    <summary>Cómo se juega</summary>
+    <ol>
+      <li>Hay 6 acertijos. Cada uno es una suma de palabras escrita con letras, y el resultado también es una palabra.</li>
+      <li>Cada letra representa un dígito distinto del 0 al 9. La misma letra siempre vale lo mismo, y dos letras distintas nunca valen lo mismo.</li>
+      <li>Escribe un dígito en el recuadro de cada letra.</li>
+      <li>Pulsa Comprobar. Si la suma es correcta, las casillas se marcan en verde. Si no, verás una solución posible.</li>
+      <li>Pulsa Siguiente para pasar al siguiente acertijo.</li>
+    </ol>
+    <p>Ninguna palabra empieza por 0. Si una letra es la primera de una palabra, no puede valer 0. Cualquier combinación válida es correcta, aunque no coincida con la solución mostrada.</p>
+  </details>
+  <p class="rules">Cada letra representa un dígito distinto del 0 al 9, y ninguna palabra empieza por 0. Averigua el valor de cada letra para que la operación sea correcta. Hay 6 acertijos.</p>
+  <div class="bar"><span id="lp-prog"></span><span id="lp-time">0:00</span></div>
+  <div class="progress"><i id="lp-bar"></i></div>
+  <div class="card calc" id="lp-card">
+    <form id="lp-form">
+      <div class="expr" id="lp-q"></div>
+      <div class="letters" id="lp-in"></div>
+      <div class="row" style="justify-content:center">
+        <button type="submit" id="lp-sub" class="primary">Comprobar</button>
+      </div>
+    </form>
+    <p id="lp-fb" class="msg" aria-live="polite"></p>
+    <div class="row" style="justify-content:center">
+      <button id="lp-next" hidden>Siguiente</button>
+    </div>
+  </div>
+  <div id="lp-end" class="card end" hidden></div>
+</section>
+
+
+
+<section id="rayos" class="game" hidden>
+  <details class="howto">
+    <summary>Cómo se juega</summary>
+    <ol>
+      <li>El tablero tiene un sol (casilla amarilla) y una meta (casilla verde). Entre ambos hay muros grises.</li>
+      <li>Pulsa una casilla libre para colocar un espejo "\" o "/". Vuelve a pulsarla para cambiarlo, y una tercera vez para quitarlo.</li>
+      <li>La luz sale del sol, avanza en línea recta y rebota en los espejos. Las casillas iluminadas se marcan en amarillo.</li>
+      <li>Cuando la luz llegue a la meta, el nivel estará superado. Hay 4 niveles.</li>
+    </ol>
+    <p>Consejo: la luz siempre se mueve en horizontal o vertical. Un espejo "\" la desvía de derecha a abajo, y uno "/" de derecha a arriba.</p>
+  </details>
+  <p class="rules">Coloca espejos para llevar la luz del sol hasta la meta. Hay 4 niveles.</p>
+  <div class="bar"><span id="ry-prog"></span><span id="ry-time">0:00</span></div>
+  <div class="progress"><i id="ry-bar"></i></div>
+  <div class="card">
+    <div id="ry-board" class="sf-grid" role="application" aria-label="Tablero de luz"></div>
+    <p id="ry-msg" class="msg" aria-live="polite"></p>
+    <div class="sf-tools">
+      <button id="ry-reset">Reiniciar nivel</button>
+      <button id="ry-next" hidden class="primary">Siguiente</button>
+    </div>
+  </div>
+  <div id="ry-end" class="card end" hidden></div>
+</section>
+
+<section id="hex" class="game" hidden>
+  <details class="howto">
+    <summary>Cómo se juega</summary>
+    <ol>
+      <li>Verás un panal de hexágonos con números. Cada número indica cuántos de sus hexágonos vecinos deben estar encendidos.</li>
+      <li>Pulsa un hexágono para encenderlo o apagarlo.</li>
+      <li>Pulsa Comprobar. Los hexágonos incorrectos se marcan en rojo.</li>
+      <li>Pulsa Siguiente al resolver el acertijo. Hay 5 en total.</li>
+    </ol>
+    <p>Consejo: un número 0 indica que todos sus vecinos están apagados.</p>
+  </details>
+  <p class="rules">Enciende los hexágonos para que cada número coincida con sus vecinos encendidos. Hay 5 acertijos.</p>
+  <div class="bar"><span id="hx-prog"></span><span id="hx-time">0:00</span></div>
+  <div class="progress"><i id="hx-bar"></i></div>
+  <div class="card">
+    <div class="hx-wrap"><svg id="hx-svg" viewBox="0 0 340 300" role="application" aria-label="Panal de hexágonos"></svg></div>
+    <p id="hx-msg" class="msg" aria-live="polite"></p>
+    <div class="row">
+      <button id="hx-check" class="primary">Comprobar</button>
+      <button id="hx-next" hidden>Siguiente</button>
+    </div>
+  </div>
+  <div id="hx-end" class="card end" hidden></div>
+</section>
+
+<section id="razona" class="game" hidden>
+  <details class="howto">
+    <summary>Cómo se juega</summary>
+    <ol>
+      <li>Hay 8 preguntas de razonamiento lógico, con cuatro respuestas posibles.</li>
+      <li>Lee con calma la pregunta y elige la única respuesta que se deduce de ella.</li>
+      <li>Pulsa una respuesta. Si acertaste se marca en verde; si no, verás la correcta.</li>
+      <li>Pulsa Siguiente para pasar a la siguiente pregunta.</li>
+    </ol>
+    <p>Consejo: descarta primero las respuestas que contradicen un dato del enunciado.</p>
+  </details>
+  <p class="rules">Responde a 8 preguntas de razonamiento. Solo una respuesta es correcta en cada caso.</p>
+  <div class="bar"><span id="rz-prog"></span><span id="rz-time">0:00</span></div>
+  <div class="progress"><i id="rz-bar"></i></div>
+  <div class="card">
+    <p class="rs-q" id="rz-q"></p>
+    <div class="rs-opts" id="rz-opts"></div>
+    <p id="rz-fb" class="msg" aria-live="polite"></p>
+    <div class="row"><button id="rz-next" hidden>Siguiente</button></div>
+  </div>
+  <div id="rz-end" class="card end" hidden></div>
+</section>
+<section id="anillos" class="game" hidden>
+  <details class="howto">
+    <summary>Cómo se juega</summary>
+    <ol>
+      <li>Hay 6 barras verticales y 40 anillos de 5 colores: 8 de cada color.</li>
+      <li>Al empezar, los anillos están mezclados entre las barras.</li>
+      <li>Toca una barra para coger su anillo superior y luego toca otra barra para dejarlo encima.</li>
+      <li>Cada barra admite hasta 8 anillos. Usa Deshacer para volver atrás.</li>
+      <li>Gana cuando cada barra tenga anillos de un solo color y no haya dos barras con el mismo color.</li>
+    </ol>
+  </details>
+  <p class="rules">Ordena los anillos para que cada barra tenga un único color. Hay 5 colores y 6 barras.</p>
+  <div class="bar"><span id="an-moves">Movimientos: 0</span></div>
+  <div class="card"><div id="an-board" role="group" aria-label="Barras de anillos"></div></div>
+  <div class="row">
+    <button id="an-undo" disabled>Deshacer</button>
+    <button id="an-new" class="primary">Nueva partida</button>
+  </div>
+  <p id="an-msg" class="msg" aria-live="polite"></p>
+</section>
+<section id="c4r" class="game" hidden>
+  <details class="howto">
+    <summary>Cómo se juega</summary>
+    <ol>
+      <li>El tablero tiene 7 columnas y 6 filas. Pulsa una columna para dejar caer tu ficha.</li>
+      <li>Rojo y amarillo juegan por turnos.</li>
+      <li>Gana quien consiga alinear 4 fichas en horizontal, vertical o diagonal.</li>
+      <li>Puedes jugar dos personas o contra la máquina.</li>
+    </ol>
+  </details>
+  <p class="rules">Alinea cuatro fichas de tu color antes que tu rival.</p>
+  <div class="row">
+    <button id="c4-mode-pvp" aria-pressed="true">Dos jugadores</button>
+    <button id="c4-mode-cpu" aria-pressed="false">Contra la máquina</button>
+    <button id="c4-reset" class="primary">Nueva partida</button>
+  </div>
+  <div class="c4-status" id="c4-status" aria-live="polite"></div>
+  <div class="c4-board" id="c4-board" role="group" aria-label="Tablero de cuatro en raya"></div>
+  <div class="c4-scores">
+    <span><span class="c4-dot" style="background:#e5484d"></span>Rojo: <b id="c4-s1">0</b></span>
+    <span><span class="c4-dot" style="background:#eab308"></span>Amarillo: <b id="c4-s2">0</b></span>
+    <span>Empates: <b id="c4-sd">0</b></span>
+  </div>
+</section>
+<script>
+const $ = s => document.querySelector(s);
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+/* ---------- Pestañas ---------- */
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  document.querySelectorAll('section.game').forEach(s => s.hidden = s.id !== b.dataset.tab);
+});
+
+/* ---------- Caballeros y escuderos ---------- */
+const NAMES = ["Ana", "Bruno", "Clara", "Dimas"], N = 4, NPUZ = 8;
+const COMBOS = [];
+for (let m = 0; m < 16; m++) COMBOS.push([0, 1, 2, 3].map(i => !!((m >> i) & 1)));
+
+const holds = (s, t) => {
+  switch (s.k) {
+    case 'es': return t[s.a];
+    case 'nes': return !t[s.a];
+    case 'mismo': return t[s.a] === t[s.b];
+    case 'dist': return t[s.a] !== t[s.b];
+    case 'almenos': return t[s.a] || t[s.b];
+    case 'si': return !t[s.a] || t[s.b];
+  }
+};
+const say = s => {
+  const A = NAMES[s.a], B = NAMES[s.b];
+  switch (s.k) {
+    case 'es': return `${A} es caballero.`;
+    case 'nes': return `${A} es escudero.`;
+    case 'mismo': return `${A} y ${B} son del mismo tipo.`;
+    case 'dist': return `${A} y ${B} son de tipos distintos.`;
+    case 'almenos': return `Al menos uno de ${A} y ${B} es caballero.`;
+    case 'si': return `Si ${A} es caballero, entonces ${B} es caballero.`;
+  }
+};
+const KINDS = ['es', 'nes', 'mismo', 'dist', 'almenos', 'si'];
+function randStmt() {
+  const k = KINDS[rint(0, 5)], a = rint(0, N - 1), b = (a + rint(1, N - 1)) % N;
+  return { k, a, b };
+}
+// Genera un acertijo con solución única comprobada por fuerza bruta (2^4 combinaciones).
+function genPuzzle() {
+  for (let tries = 0; tries < 20000; tries++) {
+    const t = COMBOS[rint(0, 15)], st = [];
+    for (let i = 0; i < N; i++) {
+      let s = null;
+      for (let g = 0; g < 400; g++) {
+        const c = randStmt();
+        if (holds(c, t) === t[i]) { s = c; break; }
+      }
+      if (!s) break;
+      st.push(s);
+    }
+    if (st.length < N) continue;
+    const sols = COMBOS.filter(c => st.every((s, i) => holds(s, c) === c[i]));
+    if (sols.length === 1) return { st, sol: sols[0] };
+  }
+  return null;
+}
+
+const LG = { puzzles: [], idx: 0, guess: [], t0: null, done: 0, finished: false };
+
+function lgNew() {
+  LG.puzzles = [];
+  for (let k = 0; k < 200 && LG.puzzles.length < NPUZ; k++) { const p = genPuzzle(); if (p) LG.puzzles.push(p); }
+  LG.idx = 0; LG.done = 0; LG.t0 = null; LG.finished = false;
+  $('#lg-end').hidden = true;
+  lgShow();
+}
+
+function lgShow() {
+  if (!LG.t0) LG.t0 = Date.now();
+  const p = LG.puzzles[LG.idx];
+  LG.guess = [null, null, null, null];
+  $('#lg-prog').textContent = `Acertijo ${LG.idx + 1} de ${NPUZ}`;
+  $('#lg-bar').style.width = (LG.idx / NPUZ * 100) + '%';
+  $('#lg-card').hidden = false;
+  $('#lg-check').hidden = false;
+  $('#lg-next').hidden = true;
+  $('#lg-msg').textContent = '';
+  $('#lg-msg').className = 'msg';
+  $('#lg-card').innerHTML = p.st.map((s, i) =>
+    `<div class="person"><div class="who"><b>${NAMES[i]}</b> dice: «${say(s)}»</div>` +
+    `<div class="toggle">` +
+    `<button data-i="${i}" data-v="1" aria-pressed="false">Caballero</button>` +
+    `<button data-i="${i}" data-v="0" aria-pressed="false">Escudero</button></div></div>`
+  ).join('');
+}
+
+$('#lg-card').onclick = e => {
+  const b = e.target.closest('button[data-v]');
+  if (!b) return;
+  const i = +b.dataset.i;
+  LG.guess[i] = b.dataset.v === '1';
+  b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('#lg-msg').textContent = '';
+};
+
+$('#lg-check').onclick = () => {
+  const p = LG.puzzles[LG.idx];
+  if (LG.guess.some(v => v === null)) {
+    $('#lg-msg').textContent = 'Marca a todas las personas antes de comprobar.';
+    $('#lg-msg').className = 'msg bad';
+    return;
+  }
+  let ok = true;
+  [...$('#lg-card').children].forEach((r, i) => {
+    const good = LG.guess[i] === p.sol[i];
+    r.classList.toggle('right', good);
+    r.classList.toggle('wrong', !good);
+    if (!good) ok = false;
+  });
+  if (ok) {
+    LG.done++;
+    $('#lg-msg').textContent = '¡Correcto!';
+    $('#lg-msg').className = 'msg ok';
+    $('#lg-check').hidden = true;
+    $('#lg-next').hidden = false;
+    $('#lg-next').textContent = LG.idx + 1 < NPUZ ? 'Siguiente' : 'Ver resultado';
+  } else {
+    $('#lg-msg').textContent = 'Hay respuestas incorrectas. Revisa las marcadas en rojo.';
+    $('#lg-msg').className = 'msg bad';
+  }
+};
+
+$('#lg-next').onclick = () => {
+  LG.idx++;
+  if (LG.idx >= NPUZ) lgEnd(); else lgShow();
+};
+
+function lgEnd() {
+  LG.finished = true;
+  const total = Math.round((Date.now() - LG.t0) / 1000);
+  $('#lg-card').hidden = true;
+  $('#lg-check').hidden = true;
+  $('#lg-next').hidden = true;
+  $('#lg-msg').textContent = '';
+  $('#lg-prog').textContent = 'Terminado';
+  $('#lg-bar').style.width = '100%';
+  $('#lg-time').textContent = fmt(total);
+  $('#lg-end').hidden = false;
+  $('#lg-end').innerHTML =
+    `<h2>Resultado</h2>` +
+    `<p class="sum">Has resuelto ${LG.done} de ${NPUZ} acertijos en ${fmt(total)}.</p>` +
+    `<p class="muted">Tiempo medio por acertijo: ${fmt(Math.round(total / NPUZ))}.</p>` +
+    `<div class="row"><button id="lg-again" class="primary">Jugar otra vez</button></div>`;
+}
+
+$('#lg-end').onclick = e => { if (e.target.id === 'lg-again') lgNew(); };
+
+/* ---------- Cadena de cálculos con huecos ---------- */
+// Operaciones de tokens: [n0, op1, n1, op2, n2]. Los huecos pueden ser números (posiciones pares) u operadores (impares).
+const NCALC = 30;
+const OPS = ['+', '−', '×', '÷'];
+const NUMS = Array.from({ length: 99 }, (_, i) => i + 1);
+const CA = { items: [], idx: 0, ok: 0, t0: null, tItem: 0, finished: false };
+
+function apply(a, op, b) {
+  switch (op) {
+    case '+': return a + b;
+    case '−': return a - b;
+    case '×': return a * b;
+    case '÷': return (b !== 0 && a % b === 0) ? a / b : NaN;
+  }
+}
+// Aritmética exacta con fracciones [numerador, denominador] para no perder operaciones válidas con divisiones intermedias.
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; }
+function frac(n, d) { if (d < 0) { n = -n; d = -d; } const g = gcd(n, d); return [n / g, d / g]; }
+function fapply(a, op, b) {
+  switch (op) {
+    case '+': return frac(a[0] * b[1] + b[0] * a[1], a[1] * b[1]);
+    case '−': return frac(a[0] * b[1] - b[0] * a[1], a[1] * b[1]);
+    case '×': return frac(a[0] * b[0], a[1] * b[1]);
+    case '÷': return b[0] === 0 ? null : frac(a[0] * b[1], a[1] * b[0]);
+  }
+  return null;
+}
+// Evalúa respetando prioridad: primero × y ÷, luego + y −. Devuelve fracción o null si no es válida.
+function evalTok(t) {
+  const vals = [[t[0], 1]], ops = [];
+  for (let i = 1; i < t.length; i += 2) {
+    const op = t[i], n = [t[i + 1], 1];
+    if (op === '×' || op === '÷') {
+      const r = fapply(vals.pop(), op, n);
+      if (!r) return null;
+      vals.push(r);
+    } else {
+      ops.push(op);
+      vals.push(n);
+    }
+  }
+  let res = vals[0];
+  for (let i = 0; i < ops.length; i++) { res = fapply(res, ops[i], vals[i + 1]); if (!res) return null; }
+  return res;
+}
+// Valor entero de la operación, o NaN si no es entero.
+function evalNum(t) {
+  const r = evalTok(t);
+  return r && r[1] === 1 ? r[0] : NaN;
+}
+// Cuenta cuántas combinaciones de valores para los huecos dan el resultado R (paramos al llegar a 2).
+function countSolutions(t, pos, R) {
+  let count = 0;
+  const cand = pos.map(p => p % 2 === 0 ? NUMS : OPS);
+  const work = t.slice();
+  const rec = k => {
+    if (count > 1) return;
+    if (k === pos.length) { if (evalNum(work) === R) count++; return; }
+    for (const v of cand[k]) { work[pos[k]] = v; rec(k + 1); }
+  };
+  rec(0);
+  return count;
+}
+function calcGen() {
+  for (let tries = 0; tries < 5000; tries++) {
+    const t = [rint(2, 12), OPS[rint(0, 3)], rint(2, 12), OPS[rint(0, 3)], rint(2, 12)];
+    const R = evalNum(t);
+    if (!Number.isInteger(R) || R < 1 || R > 999) continue;
+    const all = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5);
+    const pos = all.slice(0, 2).sort((a, b) => a - b);
+    if (countSolutions(t, pos, R) !== 1) continue;
+    return { t, pos, R };
+  }
+  return null;
+}
+const tokText = v => v;
+
+function caNew() {
+  CA.items = [];
+  for (let k = 0; k < 2000 && CA.items.length < NCALC; k++) { const it = calcGen(); if (it) CA.items.push(it); }
+  while (CA.items.length < NCALC) CA.items.push({ t: [6, '×', 7, '+', 8], pos: [1, 3], R: 50 });
+  CA.idx = 0; CA.ok = 0; CA.t0 = null; CA.finished = false;
+  $('#ca-end').hidden = true;
+  caShow();
+}
+
+function caShow() {
+  if (!CA.t0) CA.t0 = Date.now();
+  const it = CA.items[CA.idx];
+  $('#ca-prog').textContent = `Operación ${CA.idx + 1} de ${NCALC}`;
+  $('#ca-bar').style.width = (CA.idx / NCALC * 100) + '%';
+  const html = it.t.map((v, i) => {
+    if (!it.pos.includes(i)) return `<span>${tokText(v)}</span>`;
+    if (i % 2 === 0) return `<input class="blank" data-b="${i}" type="number" inputmode="numeric" aria-label="Número oculto" autocomplete="off">`;
+    return `<select class="blank" data-b="${i}" aria-label="Signo oculto"><option value="">?</option>` +
+      OPS.map(o => `<option value="${o}">${o}</option>`).join('') + `</select>`;
+  }).join(' ');
+  $('#ca-q').innerHTML = html + ` <span>= ${it.R}</span>`;
+  $('#ca-sub').hidden = false;
+  $('#ca-next').hidden = true;
+  $('#ca-fb').textContent = '';
+  $('#ca-fb').className = 'msg';
+  $('#ca-card').hidden = false;
+  CA.tItem = Date.now();
+  const first = $('#ca-q .blank');
+  if (first) first.focus();
+}
+
+function caFull(it) {
+  return it.t.join(' ') + ` = ${it.R}`;
+}
+
+$('#ca-form').onsubmit = e => {
+  e.preventDefault();
+  const it = CA.items[CA.idx];
+  const blanks = [...document.querySelectorAll('#ca-q .blank')];
+  const vals = blanks.map(b => b.value.trim());
+  if (vals.some(v => v === '')) {
+    $('#ca-fb').textContent = 'Rellena todos los huecos antes de responder.';
+    $('#ca-fb').className = 'msg bad';
+    return;
+  }
+  const secs = Math.round((Date.now() - CA.tItem) / 1000);
+  // Se acepta cualquier respuesta que haga cierta la operación completa, no solo la original.
+  const filled = it.t.slice();
+  blanks.forEach(b => {
+    const i = +b.dataset.b;
+    filled[i] = i % 2 === 0 ? Number(b.value) : b.value;
+  });
+  const allOk = evalNum(filled) === it.R;
+  blanks.forEach(b => {
+    const i = +b.dataset.b;
+    const good = allOk || (i % 2 === 0 ? Number(b.value) === it.t[i] : b.value === it.t[i]);
+    b.classList.toggle('ok', good);
+    b.classList.toggle('bad', !good);
+    b.disabled = true;
+  });
+  if (allOk) CA.ok++;
+  $('#ca-fb').textContent = allOk
+    ? `Correcto (${secs} s): ${caFull(it)}`
+    : `No es correcto. La operación era: ${caFull(it)}`;
+  $('#ca-fb').className = 'msg ' + (allOk ? 'ok' : 'bad');
+  $('#ca-sub').hidden = true;
+  $('#ca-next').hidden = false;
+  $('#ca-next').textContent = CA.idx + 1 < NCALC ? 'Siguiente' : 'Ver resultado';
+  $('#ca-next').focus();
+};
+
+$('#ca-next').onclick = () => {
+  CA.idx++;
+  if (CA.idx >= NCALC) caEnd(); else caShow();
+};
+
+function caEnd() {
+  CA.finished = true;
+  const total = Math.round((Date.now() - CA.t0) / 1000);
+  $('#ca-card').hidden = true;
+  $('#ca-prog').textContent = 'Terminado';
+  $('#ca-bar').style.width = '100%';
+  $('#ca-time').textContent = fmt(total);
+  $('#ca-end').hidden = false;
+  $('#ca-end').innerHTML =
+    `<h2>Resultado</h2>` +
+    `<p class="sum">Has acertado ${CA.ok} de ${NCALC} operaciones en ${fmt(total)}.</p>` +
+    `<p class="muted">Tiempo medio por operación: ${fmt(Math.round(total / NCALC))}.</p>` +
+    `<div class="row"><button id="ca-again" class="primary">Jugar otra vez</button></div>`;
+}
+
+$('#ca-end').onclick = e => { if (e.target.id === 'ca-again') caNew(); };
+
+/* ---------- Letras y números ---------- */
+const LP_LET = 'ABCDEFGHJKLMNPRSTUVWXYZ', NLP = 6;
+// Cada plantilla usa 5 letras (índices 0-4): palabras de la izquierda sumadas = palabra(s) de la derecha.
+const LP_TPL = [
+  { L: [[0, 1], [2, 3]], R: [[4, 1]] },
+  { L: [[0, 1], [0, 2]], R: [[3, 4]] },
+  { L: [[0, 1], [2, 1]], R: [[3, 0]] }
+];
+const wv = (w, v) => w.reduce((acc, i) => acc * 10 + v[i], 0);
+const lpLeft = (tpl, v) => tpl.L.reduce((s, w) => s + wv(w, v), 0);
+const lpRight = (tpl, v) => tpl.R.reduce((s, w) => s + wv(w, v), 0);
+// Cuenta asignaciones de dígitos distintos que cumplen la operación (paramos al llegar a cap).
+function lpCount(tpl, cap) {
+  const heads = new Set([...tpl.L, ...tpl.R].map(w => w[0]));
+  const used = Array(10).fill(false), v = Array(5).fill(0);
+  let c = 0;
+  const rec = k => {
+    if (c >= cap) return;
+    if (k === 5) { if (lpLeft(tpl, v) === lpRight(tpl, v)) c++; return; }
+    for (let d = 0; d <= 9; d++) {
+      if (used[d] || (d === 0 && heads.has(k))) continue;
+      used[d] = true; v[k] = d; rec(k + 1); used[d] = false;
+    }
+  };
+  rec(0);
+  return c;
+}
+// Genera una operación con una asignación válida. Cualquier asignación válida se acepta al responder.
+function lpGen() {
+  for (let tries = 0; tries < 3000; tries++) {
+    const tpl = LP_TPL[rint(0, LP_TPL.length - 1)];
+    const letters = LP_LET.split('').sort(() => Math.random() - 0.5).slice(0, 5);
+    const digs = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5).slice(0, 5);
+    const heads = [...tpl.L, ...tpl.R].map(w => w[0]);
+    if (heads.some(h => digs[h] === 0)) continue;
+    if (lpLeft(tpl, digs) !== lpRight(tpl, digs)) continue;
+    return { letters, tpl, sol: digs };
+  }
+  return null;
+}
+// Una respuesta vale si cumple la operación, con dígitos distintos y sin cero inicial.
+function lpValid(p, v) {
+  if (new Set(v).size !== v.length) return false;
+  const heads = [...p.tpl.L, ...p.tpl.R].map(w => w[0]);
+  if (heads.some(h => v[h] === 0)) return false;
+  return lpLeft(p.tpl, v) === lpRight(p.tpl, v);
+}
+const wordOf = (w, letters) => w.map(i => letters[i]).join('');
+const eqHTML = p => {
+  const L = p.tpl.L.map(w => wordOf(w, p.letters)).join(' + ');
+  const R = p.tpl.R.map(w => wordOf(w, p.letters)).join(' ');
+  return `<span>${L}</span> <span>=</span> <span>${R}</span>`;
+};
+
+const LP = { puzzles: [], idx: 0, t0: null, done: 0, finished: false };
+
+function lpNew() {
+  LP.puzzles = [];
+  for (let k = 0; k < 200 && LP.puzzles.length < NLP; k++) { const p = lpGen(); if (p) LP.puzzles.push(p); }
+  LP.idx = 0; LP.done = 0; LP.t0 = null; LP.finished = false;
+  $('#lp-end').hidden = true;
+  lpShow();
+}
+
+function lpShow() {
+  if (!LP.t0) LP.t0 = Date.now();
+  const p = LP.puzzles[LP.idx];
+  $('#lp-prog').textContent = `Acertijo ${LP.idx + 1} de ${NLP}`;
+  $('#lp-bar').style.width = (LP.idx / NLP * 100) + '%';
+  $('#lp-q').innerHTML = eqHTML(p);
+  $('#lp-in').innerHTML = p.letters.map((L, k) =>
+    `<label>${L} <input class="blank" data-k="${k}" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Valor de ${L}" autocomplete="off"></label>`
+  ).join('');
+  $('#lp-sub').hidden = false;
+  $('#lp-next').hidden = true;
+  $('#lp-fb').textContent = '';
+  $('#lp-fb').className = 'msg';
+  $('#lp-card').hidden = false;
+  const first = $('#lp-in input');
+  if (first) first.focus();
+}
+
+$('#lp-form').onsubmit = e => {
+  e.preventDefault();
+  const p = LP.puzzles[LP.idx];
+  const ins = [...$('#lp-in').querySelectorAll('input')];
+  const vals = ins.map(i => i.value.trim());
+  if (vals.some(v => !/^[0-9]$/.test(v))) {
+    $('#lp-fb').textContent = 'Escribe un dígito del 0 al 9 en cada letra.';
+    $('#lp-fb').className = 'msg bad';
+    return;
+  }
+  const nums = vals.map(Number);
+  const allOk = lpValid(p, nums);
+  ins.forEach((inp, k) => {
+    inp.classList.toggle('ok', allOk);
+    inp.classList.toggle('bad', !allOk);
+    inp.disabled = true;
+  });
+  if (allOk) LP.done++;
+  const sol = p.letters.map((L, k) => `${L} = ${p.sol[k]}`).join(', ');
+  $('#lp-fb').textContent = allOk ? '¡Correcto!' : `No es correcto. Una solución era: ${sol}.`;
+  $('#lp-fb').className = 'msg ' + (allOk ? 'ok' : 'bad');
+  $('#lp-sub').hidden = true;
+  $('#lp-next').hidden = false;
+  $('#lp-next').textContent = LP.idx + 1 < NLP ? 'Siguiente' : 'Ver resultado';
+  $('#lp-next').focus();
+};
+
+$('#lp-next').onclick = () => {
+  LP.idx++;
+  if (LP.idx >= NLP) lpEnd(); else lpShow();
+};
+
+function lpEnd() {
+  LP.finished = true;
+  const total = Math.round((Date.now() - LP.t0) / 1000);
+  $('#lp-card').hidden = true;
+  $('#lp-prog').textContent = 'Terminado';
+  $('#lp-bar').style.width = '100%';
+  $('#lp-time').textContent = fmt(total);
+  $('#lp-end').hidden = false;
+  $('#lp-end').innerHTML =
+    `<h2>Resultado</h2>` +
+    `<p class="sum">Has resuelto ${LP.done} de ${NLP} acertijos en ${fmt(total)}.</p>` +
+    `<p class="muted">Tiempo medio por acertijo: ${fmt(Math.round(total / NLP))}.</p>` +
+    `<div class="row"><button id="lp-again" class="primary">Jugar otra vez</button></div>`;
+}
+
+$('#lp-end').onclick = e => { if (e.target.id === 'lp-again') lpNew(); };
+
+/* ---------- Cronómetros ---------- */
+setInterval(() => {
+  if (LG.t0 && !LG.finished) $('#lg-time').textContent = fmt(Math.round((Date.now() - LG.t0) / 1000));
+  if (CA.t0 && !CA.finished) $('#ca-time').textContent = fmt(Math.round((Date.now() - CA.t0) / 1000));
+  if (LP.t0 && !LP.finished) $('#lp-time').textContent = fmt(Math.round((Date.now() - LP.t0) / 1000));
+}, 1000);
+
+lgNew();
+caNew();
+lpNew();
+
+</script>
+
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const shuffle = a => a.sort(() => Math.random() - 0.5);
+const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+/* ---------- Partida común ---------- */
+function makeGame(o) {
+  const G = { id: o.id, unit: o.unit, unitName: o.unitName, items: [], idx: 0, ok: 0, t0: null, finished: false, gen: o.gen, resultText: o.resultText };
+  G.start = () => {
+    G.idx = 0; G.ok = 0; G.t0 = null; G.finished = false;
+    G.items = G.gen();
+    $(`#${G.id}-end`).hidden = true;
+    $(`#${G.id}-time`).textContent = '0:00';
+    G.show();
+  };
+  G.progress = () => {
+    if (!G.t0) G.t0 = Date.now();
+    $(`#${G.id}-prog`).textContent = `${G.unitName} ${G.idx + 1} de ${G.items.length}`;
+    $(`#${G.id}-bar`).style.width = (G.idx / G.items.length * 100) + '%';
+  };
+  G.advance = () => { G.idx++; if (G.idx >= G.items.length) G.end(); else G.show(); };
+  G.end = () => {
+    G.finished = true;
+    const total = Math.round((Date.now() - G.t0) / 1000);
+    $(`#${G.id}-time`).textContent = fmt(total);
+    $(`#${G.id}-prog`).textContent = 'Terminado';
+    $(`#${G.id}-bar`).style.width = '100%';
+    const el = $(`#${G.id}-end`);
+    el.hidden = false;
+    el.innerHTML = `<h2>Resultado</h2>` +
+      `<p class="sum">${G.resultText(G.ok, total)}</p>` +
+      `<p class="muted">Tiempo medio por ${G.unit}: ${fmt(Math.round(total / G.items.length))}.</p>` +
+      `<div class="row"><button class="primary" id="${G.id}-again">Jugar otra vez</button></div>`;
+    $(`#${G.id}-again`).onclick = G.start;
+  };
+  setInterval(() => {
+    if (G.t0 && !G.finished) $(`#${G.id}-time`).textContent = fmt(Math.round((Date.now() - G.t0) / 1000));
+  }, 1000);
+  return G;
+}
+
+/* ===== 3. FLUJO DE LUZ ===== */
+const RAY_LEVELS = [
+  { rows: ['#xEx', 'S.xx', 'x.#.', '..#.'], sol: { r: 1, c: 0 }, goal: { r: 0, c: 2 } },
+  { rows: ['S.x..', '#...#', '....x', '.Exx.', '#x...'], sol: { r: 0, c: 0 }, goal: { r: 3, c: 1 } },
+  { rows: ['..x.E', '.xx..', 'x....', 'S.x..', '#x#..'], sol: { r: 3, c: 0 }, goal: { r: 0, c: 4 } },
+  { rows: ['.##x.', 'x#x.E', '.#...', 'S..x.', '...xx'], sol: { r: 3, c: 0 }, goal: { r: 1, c: 4 } },
+  { rows: ['.E##x', 'S..x.', '....x', '.....', '.x.x.'], sol: { r: 1, c: 0 }, goal: { r: 0, c: 1 } }
+];
+const RY_DIRS = { R: [0, 1], L: [0, -1], D: [1, 0], U: [-1, 0] };
+const RY = { lv: 0, placed: {}, t0: null, finished: false };
+function raySim(lv, placed) {
+  const { rows, sol, goal } = lv;
+  const H = rows.length, W = rows[0].length;
+  const lit = new Set();
+  let r = sol.r, c = sol.c, d = 'R', reached = false;
+  for (let step = 0; step < 200; step++) {
+    const [dr, dc] = RY_DIRS[d];
+    r += dr; c += dc;
+    if (r < 0 || c < 0 || r >= H || c >= W) break;
+    if (rows[r][c] === '#') break;
+    lit.add(r + ',' + c);
+    if (r === goal.r && c === goal.c) { reached = true; break; }
+    const m = placed[r + ',' + c];
+    if (m === '\\') d = { R: 'D', D: 'R', L: 'U', U: 'L' }[d];
+    else if (m === '/') d = { R: 'U', U: 'R', L: 'D', D: 'L' }[d];
+  }
+  return { reached, lit };
+}
+function rayRender() {
+  const lv = RAY_LEVELS[RY.lv];
+  const { rows, sol, goal } = lv;
+  const { reached, lit } = raySim(lv, RY.placed);
+  const H = rows.length, W = rows[0].length;
+  const board = $('#ry-board');
+  board.style.gridTemplateColumns = `repeat(${W}, 48px)`;
+  board.innerHTML = '';
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+    const ch = rows[r][c], key = r + ',' + c;
+    const b = document.createElement('button');
+    b.className = 'sf-cell';
+    if (ch === '#') { b.className += ' wall'; b.disabled = true; }
+    else if (r === sol.r && c === sol.c) { b.className += ' src'; b.textContent = '☀'; b.disabled = true; }
+    else if (r === goal.r && c === goal.c) { b.className += ' end'; b.textContent = '★'; b.disabled = true; }
+    else if (ch === 'x') {
+      if (lit.has(key)) b.className += ' lit';
+      const m = RY.placed[key];
+      b.textContent = m || '';
+      b.setAttribute('aria-label', m ? `Espejo ${m}` : 'Casilla libre');
+      b.onclick = () => {
+        const cur = RY.placed[key];
+        if (!cur) RY.placed[key] = '\\';
+        else if (cur === '\\') RY.placed[key] = '/';
+        else delete RY.placed[key];
+        rayRender();
+      };
+    } else {
+      if (lit.has(key)) b.className += ' lit';
+      b.disabled = true;
+    }
+    board.appendChild(b);
+  }
+  if (reached) {
+    $('#ry-msg').textContent = '¡La luz llega a la meta!';
+    $('#ry-msg').className = 'msg ok';
+    $('#ry-next').hidden = false;
+    $('#ry-next').textContent = RY.lv + 1 < RAY_LEVELS.length ? 'Siguiente' : 'Ver resultado';
+  } else {
+    $('#ry-msg').textContent = 'Pulsa una casilla libre para colocar un espejo.';
+    $('#ry-msg').className = 'msg';
+    $('#ry-next').hidden = true;
+  }
+}
+function rayProgress() {
+  $('#ry-prog').textContent = `Nivel ${RY.lv + 1} de ${RAY_LEVELS.length}`;
+  $('#ry-bar').style.width = (RY.lv / RAY_LEVELS.length * 100) + '%';
+}
+function raysStart() {
+  RY.lv = 0; RY.placed = {}; RY.t0 = Date.now(); RY.finished = false;
+  $('#ry-end').hidden = true;
+  $('#ry-time').textContent = '0:00';
+  rayProgress();
+  rayRender();
+}
+$('#ry-reset').onclick = () => { RY.placed = {}; rayRender(); };
+$('#ry-next').onclick = () => {
+  RY.lv++;
+  RY.placed = {};
+  if (RY.lv >= RAY_LEVELS.length) {
+    RY.finished = true;
+    const total = Math.round((Date.now() - RY.t0) / 1000);
+    $('#ry-time').textContent = fmt(total);
+    $('#ry-prog').textContent = 'Terminado';
+    $('#ry-bar').style.width = '100%';
+    $('#ry-board').innerHTML = '';
+    $('#ry-msg').textContent = '';
+    $('#ry-next').hidden = true;
+    const el = $('#ry-end');
+    el.hidden = false;
+    el.innerHTML = `<h2>Resultado</h2><p class="sum">Has superado ${RAY_LEVELS.length} de ${RAY_LEVELS.length} niveles en ${fmt(total)}.</p><div class="row"><button class="primary" id="ry-again">Jugar otra vez</button></div>`;
+    $('#ry-again').onclick = raysStart;
+  } else { rayProgress(); rayRender(); }
+};
+setInterval(() => { if (RY.t0 && !RY.finished) $('#ry-time').textContent = fmt(Math.round((Date.now() - RY.t0) / 1000)); }, 1000);
+
+/* ===== 4. HEXÁGONOS ===== */
+const HEX_DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+const HEX_CELLS = [];
+for (let q = -1; q <= 1; q++) for (let r = -1; r <= 1; r++) if (Math.abs(q + r) <= 1) HEX_CELLS.push([q, r]);
+function hxGen() {
+  const out = [];
+  for (let k = 0; k < 5; k++) {
+    let done = null;
+    for (let tries = 0; tries < 2000 && !done; tries++) {
+      const keys = HEX_CELLS.map(([q, r]) => q + ',' + r);
+      const on = new Set(keys.filter(() => Math.random() < 0.4));
+      const clue = {};
+      HEX_CELLS.forEach(([q, r]) => {
+        clue[q + ',' + r] = HEX_DIRS.filter(([dq, dr]) => on.has((q + dq) + ',' + (r + dr))).length;
+      });
+      let count = 0;
+      for (let mask = 0; mask < (1 << keys.length) && count < 2; mask++) {
+        const g = new Set(keys.filter((_, i) => mask & (1 << i)));
+        const ok = keys.every(key => {
+          const [q, r] = key.split(',').map(Number);
+          return HEX_DIRS.filter(([dq, dr]) => g.has((q + dq) + ',' + (r + dr))).length === clue[key];
+        });
+        if (ok) count++;
+      }
+      if (count === 1) done = { cells: HEX_CELLS, clue, sol: on };
+    }
+    out.push(done || { cells: HEX_CELLS, clue: {}, sol: new Set() });
+  }
+  return out;
+}
+const HX = makeGame({
+  id: 'hx', unit: 'panal', unitName: 'Panal', gen: hxGen,
+  resultText: (ok, t) => `Has resuelto ${ok} de 5 panales en ${fmt(t)}.`
+});
+const HX_ON = { set: new Set() };
+const hxXY = (q, r) => ({ x: 170 + q * 80 + r * 40, y: 150 + r * 70 });
+function hxDraw(marks) {
+  const it = HX.items[HX.idx];
+  let html = '';
+  it.cells.forEach(([q, r]) => {
+    const { x, y } = hxXY(q, r);
+    const key = q + ',' + r;
+    const pts = [0, 1, 2, 3, 4, 5].map(i => {
+      const a = Math.PI / 3 * i + Math.PI / 6;
+      return `${(x + 42 * Math.cos(a)).toFixed(1)},${(y + 42 * Math.sin(a)).toFixed(1)}`;
+    }).join(' ');
+    const isOn = HX_ON.set.has(key);
+    const bad = marks && marks[key] === false;
+    html += `<polygon class="hx-cell${isOn ? ' on' : ''}${bad ? ' wrong' : ''}" data-k="${key}" points="${pts}" tabindex="0" role="button"></polygon>`;
+    if (it.clue[key] !== undefined) html += `<text class="hx-label" x="${x}" y="${y}">${it.clue[key]}</text>`;
+  });
+  const svg = $('#hx-svg');
+  svg.innerHTML = html;
+  svg.querySelectorAll('.hx-cell').forEach(p => {
+    p.onclick = () => {
+      const k = p.dataset.k;
+      if (HX_ON.set.has(k)) HX_ON.set.delete(k); else HX_ON.set.add(k);
+      hxDraw();
+    };
+  });
+}
+HX.show = () => {
+  HX.progress();
+  HX_ON.set = new Set();
+  hxDraw();
+  $('#hx-check').hidden = false;
+  $('#hx-next').hidden = true;
+  $('#hx-msg').textContent = 'Pulsa un hexágono para encenderlo o apagarlo.';
+  $('#hx-msg').className = 'msg';
+};
+$('#hx-check').onclick = () => {
+  const it = HX.items[HX.idx];
+  const marks = {};
+  let ok = true;
+  it.cells.forEach(([q, r]) => {
+    const key = q + ',' + r;
+    const good = HX_ON.set.has(key) === it.sol.has(key);
+    marks[key] = good;
+    if (!good) ok = false;
+  });
+  hxDraw(marks);
+  if (ok) HX.ok++;
+  $('#hx-msg').textContent = ok ? '¡Correcto!' : 'Hay hexágonos incorrectos, marcados en rojo.';
+  $('#hx-msg').className = 'msg ' + (ok ? 'ok' : 'bad');
+  $('#hx-check').hidden = true;
+  $('#hx-next').hidden = false;
+  $('#hx-next').textContent = HX.idx + 1 < HX.items.length ? 'Siguiente' : 'Ver resultado';
+};
+$('#hx-next').onclick = () => HX.advance();
+
+/* ===== 5. RAZONAMIENTO ===== */
+const RZ_BANK = [
+  { q: 'Lucía, Marta y Nuria: solo una dice la verdad. Lucía dice: "Marta miente". Marta dice: "Nuria miente". Nuria dice: "Lucía y Marta mienten". ¿Quién dice la verdad?', a: ['Lucía', 'Marta', 'Nuria', 'Nadie'], c: 1 },
+  { q: 'Hoy es lunes. ¿Qué día será dentro de 10 días?', a: ['Miércoles', 'Jueves', 'Viernes', 'Sábado'], c: 1 },
+  { q: 'Ana es más alta que Beatriz. Beatriz es más alta que Carla. ¿Quién es la más baja?', a: ['Ana', 'Beatriz', 'Carla', 'No se puede saber'], c: 2 },
+  { q: 'Si todos los gatos son animales y algunos animales son negros, ¿qué frase es segura?', a: ['Todos los gatos son negros', 'Algún gato puede ser negro', 'Ningún gato es negro', 'Todos los animales son gatos'], c: 1 },
+  { q: 'En una carrera, Pablo adelanta a Julia, que iba segunda. ¿En qué posición queda Pablo?', a: ['Primero', 'Segundo', 'Tercero', 'Cuarto'], c: 0 },
+  { q: 'Un libro cuesta 12 € más que un bolígrafo. Juntos cuestan 16 €. ¿Cuánto cuesta el bolígrafo?', a: ['2 €', '4 €', '6 €', '8 €'], c: 1 },
+  { q: 'Hay tres personas en una mesa: un abuelo, su hijo y su nieto. ¿Cuántos padres e hijos hay como mínimo?', a: ['Dos padres y dos hijos', 'Dos padres y un hijo', 'Un padre y dos hijos', 'Tres padres'], c: 1 },
+  { q: 'Mira la serie: 2, 6, 12, 20, 30. ¿Qué número sigue?', a: ['40', '42', '44', '48'], c: 1 }
+];
+const RZ = makeGame({
+  id: 'rz', unit: 'pregunta', unitName: 'Pregunta', gen: () => shuffle(RZ_BANK.slice()).slice(0, 8),
+  resultText: (ok, t) => `Has acertado ${ok} de 8 preguntas en ${fmt(t)}.`
+});
+RZ.locked = false;
+RZ.show = () => {
+  RZ.progress();
+  const it = RZ.items[RZ.idx];
+  $('#rz-q').textContent = it.q;
+  RZ.locked = false;
+  const order = shuffle([0, 1, 2, 3]);
+  $('#rz-opts').innerHTML = order.map(i => `<button data-i="${i}">${it.a[i]}</button>`).join('');
+  $('#rz-opts').querySelectorAll('button').forEach(b => b.onclick = () => RZ_answer(+b.dataset.i));
+  $('#rz-fb').textContent = '';
+  $('#rz-fb').className = 'msg';
+  $('#rz-next').hidden = true;
+};
+function RZ_answer(i) {
+  if (RZ.locked) return;
+  RZ.locked = true;
+  const it = RZ.items[RZ.idx];
+  const good = i === it.c;
+  if (good) RZ.ok++;
+  $('#rz-opts').querySelectorAll('button').forEach(b => {
+    const k = +b.dataset.i;
+    if (k === it.c) b.classList.add('right');
+    else if (k === i) b.classList.add('wrong');
+    b.disabled = true;
+  });
+  $('#rz-fb').textContent = good ? '¡Correcto!' : `No es correcto. La respuesta era: ${it.a[it.c]}.`;
+  $('#rz-fb').className = 'msg ' + (good ? 'ok' : 'bad');
+  $('#rz-next').hidden = false;
+  $('#rz-next').textContent = RZ.idx + 1 < RZ.items.length ? 'Siguiente' : 'Ver resultado';
+}
+$('#rz-next').onclick = () => RZ.advance();
+
+/* ===== Arranque de los juegos nuevos ===== */
+raysStart();
+HX.start();
+RZ.start();
+})();
+</script>
+<script>
+(() => {
+const COLORES = ['#e5484d', '#3b82f6', '#22c55e', '#eab308', '#a855f7'];
+const NOMBRES = ['rojo', 'azul', 'verde', 'amarillo', 'morado'];
+const BARRAS = 6, POR_COLOR = 8, CAPACIDAD = 8;
+const TAMANOS = [7, 7, 7, 7, 7, 5];
+const $ = s => document.querySelector(s);
+let barras = [], sel = null, movs = 0, ganado = false, historial = [];
+
+function mezclar(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function resuelta(bar) { return bar.length > 0 && bar.every(c => c === bar[0]); }
+function gana() {
+  const vistos = new Set();
+  for (const b of barras) {
+    if (!b.length) continue;
+    if (!resuelta(b) || vistos.has(b[0])) return false;
+    vistos.add(b[0]);
+  }
+  return true;
+}
+function nueva() {
+  const pool = [];
+  for (let c = 0; c < COLORES.length; c++) for (let k = 0; k < POR_COLOR; k++) pool.push(c);
+  mezclar(pool);
+  const tam = mezclar(TAMANOS.slice());
+  barras = [];
+  let p = 0;
+  for (let b = 0; b < BARRAS; b++) { barras.push(pool.slice(p, p + tam[b])); p += tam[b]; }
+  sel = null; movs = 0; ganado = false; historial = [];
+  $('#an-msg').textContent = '';
+  dibujar();
+}
+function dibujar() {
+  const cont = $('#an-board');
+  cont.innerHTML = '';
+  barras.forEach((bar, i) => {
+    const t = document.createElement('button');
+    t.type = 'button';
+    t.className = 'an-tube' + (sel === i ? ' sel' : '') + (resuelta(bar) ? ' done' : '');
+    const sup = bar.length ? ', superior ' + NOMBRES[bar[bar.length - 1]] : ', vacía';
+    t.setAttribute('aria-label', `Barra ${i + 1}: ${bar.length} anillos${sup}`);
+    bar.forEach((c, k) => {
+      const r = document.createElement('span');
+      r.className = 'an-ring' + (sel === i && k === bar.length - 1 ? ' lift' : '');
+      r.style.borderColor = COLORES[c];
+      t.appendChild(r);
+    });
+    t.addEventListener('click', () => tocar(i));
+    cont.appendChild(t);
+  });
+  $('#an-moves').textContent = 'Movimientos: ' + movs;
+  $('#an-undo').disabled = historial.length === 0 || ganado;
+}
+function tocar(i) {
+  if (ganado) return;
+  if (sel === null) {
+    if (barras[i].length) sel = i;
+    dibujar();
+    return;
+  }
+  if (sel === i) { sel = null; dibujar(); return; }
+  const origen = barras[sel], destino = barras[i];
+  if (destino.length >= CAPACIDAD) {
+    $('#an-msg').textContent = 'Esa barra está llena.';
+    sel = null; dibujar();
+    return;
+  }
+  historial.push(barras.map(b => b.slice()));
+  destino.push(origen.pop());
+  movs++;
+  sel = null;
+  const msg = $('#an-msg');
+  msg.textContent = '';
+  if (gana()) {
+    ganado = true;
+    const s = document.createElement('span');
+    s.className = 'an-win';
+    s.textContent = `¡Lo has conseguido en ${movs} movimientos!`;
+    msg.appendChild(s);
+  }
+  dibujar();
+}
+function deshacer() {
+  if (!historial.length || ganado) return;
+  barras = historial.pop();
+  movs--;
+  sel = null;
+  $('#an-msg').textContent = '';
+  dibujar();
+}
+$('#an-new').addEventListener('click', nueva);
+$('#an-undo').addEventListener('click', deshacer);
+nueva();
+})();
+</script>
+<script>
+(() => {
+  const ROWS = 6, COLS = 7;
+  const $ = s => document.querySelector(s);
+  let grid, turn, over, vsCpu = false;
+  const score = { 1: 0, 2: 0, draw: 0 };
+  const boardEl = $('#c4-board');
+  const statusEl = $('#c4-status');
+
+  function empty() { return Array.from({ length: ROWS }, () => Array(COLS).fill(0)); }
+  function drop(g, c, p) {
+    for (let r = ROWS - 1; r >= 0; r--) if (g[r][c] === 0) { g[r][c] = p; return r; }
+    return -1;
+  }
+  function winCells(g, r, c, p) {
+    for (const [dr, dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
+      const cells = [[r, c]];
+      for (const s of [1, -1]) {
+        let rr = r + dr * s, cc = c + dc * s;
+        while (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS && g[rr][cc] === p) {
+          cells.push([rr, cc]); rr += dr * s; cc += dc * s;
+        }
+      }
+      if (cells.length >= 4) return cells;
+    }
+    return null;
+  }
+  function legalCols(g) { return [...Array(COLS).keys()].filter(c => g[0][c] === 0); }
+  function cpuMove(g) {
+    const legal = legalCols(g);
+    for (const p of [2, 1]) {
+      for (const c of legal) {
+        const t = g.map(row => row.slice());
+        const r = drop(t, c, p);
+        if (winCells(t, r, c, p)) return c;
+      }
+    }
+    const pool = legal.slice().sort((a, b) => Math.abs(a - 3) - Math.abs(b - 3)).slice(0, 3);
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  function updateStatus() {
+    const who = turn === 1 ? 'Rojo' : 'Amarillo';
+    const color = turn === 1 ? '#e5484d' : '#eab308';
+    if (over === 'draw') statusEl.textContent = '¡Empate!';
+    else if (over) statusEl.innerHTML = `<span class="c4-dot" style="background:${over === 1 ? '#e5484d' : '#eab308'}"></span>¡Gana ${over === 1 ? 'Rojo' : 'Amarillo'}!`;
+    else statusEl.innerHTML = `<span class="c4-dot" style="background:${color}"></span>Turno de ${who}${vsCpu && turn === 2 ? ' (máquina)' : ''}`;
+    $('#c4-s1').textContent = score[1];
+    $('#c4-s2').textContent = score[2];
+    $('#c4-sd').textContent = score.draw;
+  }
+  function render(winners) {
+    boardEl.innerHTML = '';
+    for (let c = 0; c < COLS; c++) {
+      const col = document.createElement('button');
+      col.type = 'button';
+      col.className = 'c4-col';
+      col.setAttribute('aria-label', `Columna ${c + 1}`);
+      col.disabled = !!over || grid[0][c] !== 0 || (vsCpu && turn === 2);
+      col.addEventListener('click', () => play(c));
+      for (let r = 0; r < ROWS; r++) {
+        const cell = document.createElement('div');
+        const v = grid[r][c];
+        cell.className = 'c4-cell' + (v === 1 ? ' p1' : v === 2 ? ' p2' : '');
+        if (winners && winners.some(([wr, wc]) => wr === r && wc === c)) cell.classList.add('win');
+        col.appendChild(cell);
+      }
+      boardEl.appendChild(col);
+    }
+    updateStatus();
+  }
+  function play(c, byCpu = false) {
+    if (over || (vsCpu && turn === 2 && !byCpu)) return;
+    const r = drop(grid, c, turn);
+    if (r < 0) return;
+    const w = winCells(grid, r, c, turn);
+    if (w) { over = turn; score[turn]++; render(w); return; }
+    if (grid.every(row => row.every(v => v !== 0))) { over = 'draw'; score.draw++; render(); return; }
+    turn = turn === 1 ? 2 : 1;
+    render();
+    if (vsCpu && turn === 2 && !over) {
+      setTimeout(() => { if (!over && turn === 2) play(cpuMove(grid), true); }, 350);
+    }
+  }
+  function newGame(keepScore) {
+    grid = empty(); turn = 1; over = false;
+    if (!keepScore) { score[1] = 0; score[2] = 0; score.draw = 0; }
+    render();
+  }
+  function setMode(cpu) {
+    vsCpu = cpu;
+    $('#c4-mode-pvp').setAttribute('aria-pressed', String(!cpu));
+    $('#c4-mode-cpu').setAttribute('aria-pressed', String(cpu));
+    newGame(false);
+  }
+  $('#c4-mode-pvp').addEventListener('click', () => setMode(false));
+  $('#c4-mode-cpu').addEventListener('click', () => setMode(true));
+  $('#c4-reset').addEventListener('click', () => newGame(true));
+  newGame(false);
+})();
+</script>
+
+<style>
+#puentes #pt-svg{display:block;width:100%;max-width:520px;margin:0 auto;touch-action:manipulation;cursor:pointer}
+</style>
+
+<section id="puentes" class="game" hidden>
+  <details class="howto">
+    <summary>Cómo se juega</summary>
+    <ol>
+      <li>Une el suelo (puntos negros de abajo) con la bandera verde usando barras.</li>
+      <li>Pulsa un punto para seleccionarlo, y luego otro para unirlos con una barra. Pulsa un hueco vacío para crear un punto nuevo.</li>
+      <li>Ninguna barra puede ser más larga que el máximo indicado. Hay un límite de puntos y de barras.</li>
+      <li>Cuando haya un camino de la bandera al suelo, el nivel queda superado.</li>
+    </ol>
+  </details>
+  <p class="rules">Construye un puente que conecte la bandera con el suelo. Hay 3 niveles.</p>
+  <div class="bar"><span id="pt-lv"></span><span id="pt-info"></span></div>
+  <div class="card">
+    <svg id="pt-svg" viewBox="0 0 320 200" role="application" aria-label="Tablero de puentes"></svg>
+    <p id="pt-msg" class="msg" aria-live="polite"></p>
+    <div class="sf-tools">
+      <button id="pt-undo">Deshacer barra</button>
+      <button id="pt-reset">Reiniciar nivel</button>
+      <button id="pt-next" class="primary" hidden>Siguiente</button>
+    </div>
+  </div>
+</section>
+
+
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const COLS = 8, ROWS = 5, C = 40;
+const LV = [
+  { name: 'Un tramo', anchors: [[0, 4]], goal: [5, 4], len: 2.5, nodes: 4, bars: 8 },
+  { name: 'Subida', anchors: [[0, 4]], goal: [7, 1], len: 2.5, nodes: 5, bars: 10 },
+  { name: 'Dos suelos', anchors: [[0, 4], [7, 4]], goal: [3, 0], len: 2.2, nodes: 6, bars: 12 }
+];
+let li = 0, nodes = [], bars = [], sel = -1, done = false;
+const cx = x => x * C + 20, cy = y => y * C + 20;
+const msg = (t, c) => { const m = $('#pt-msg'); m.textContent = t; m.className = 'msg ' + (c || ''); };
+const free = () => nodes.filter(n => !n.f).length;
+
+function setup(i) {
+  li = i; const L = LV[i];
+  nodes = L.anchors.map(([x, y]) => ({ x, y, f: true }));
+  nodes.push({ x: L.goal[0], y: L.goal[1], f: true, g: true });
+  bars = []; sel = -1; done = false;
+  $('#pt-next').hidden = true; msg(''); draw();
+}
+function tryBar(a, b) {
+  const L = LV[li];
+  if (a === b) return;
+  if (bars.some(([p, q]) => (p === a && q === b) || (p === b && q === a))) return msg('Esa barra ya existe.', 'bad');
+  if (bars.length >= L.bars) return msg('No quedan barras.', 'bad');
+  const d = Math.hypot(nodes[a].x - nodes[b].x, nodes[a].y - nodes[b].y);
+  if (d > L.len + 1e-9) return msg('Esa barra es demasiado larga.', 'bad');
+  bars.push([a, b]); msg('');
+}
+function connected() {
+  const g = nodes.length - 1, seen = new Set([g]), st = [g];
+  while (st.length) {
+    const u = st.pop();
+    for (const [a, b] of bars) {
+      const v = a === u ? b : b === u ? a : -1;
+      if (v >= 0 && !seen.has(v)) { seen.add(v); st.push(v); }
+    }
+  }
+  return nodes.some((n, i) => n.f && !n.g && seen.has(i));
+}
+function pick(c, r) {
+  if (done) return;
+  const L = LV[li];
+  let i = nodes.findIndex(n => n.x === c && n.y === r);
+  if (i < 0) {
+    if (free() >= L.nodes) return msg('No quedan puntos.', 'bad');
+    nodes.push({ x: c, y: r, f: false }); i = nodes.length - 1;
+    if (sel >= 0) tryBar(sel, i);
+    sel = i;
+  } else if (sel < 0) sel = i;
+  else if (sel === i) sel = -1;
+  else { tryBar(sel, i); sel = i; }
+  if (connected()) {
+    done = true; sel = -1;
+    const last = li + 1 >= LV.length;
+    msg(last ? '¡Has completado todos los niveles!' : '¡Puente completado!', 'ok');
+    $('#pt-next').hidden = false;
+    $('#pt-next').textContent = last ? 'Jugar el nivel 1' : 'Siguiente';
+  }
+  draw();
+}
+function draw() {
+  const L = LV[li];
+  $('#pt-lv').textContent = `Nivel ${li + 1} de ${LV.length}: ${L.name}`;
+  $('#pt-info').textContent = `Barras: ${bars.length}/${L.bars} · Puntos: ${free()}/${L.nodes}`;
+  let s = '';
+  for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++)
+    s += `<circle cx="${cx(x)}" cy="${cy(y)}" r="1.5" fill="var(--line)"/>`;
+  s += `<rect x="0" y="${cy(4) + 12}" width="320" height="8" fill="var(--line)"/>`;
+  bars.forEach(([a, b]) => {
+    s += `<line x1="${cx(nodes[a].x)}" y1="${cy(nodes[a].y)}" x2="${cx(nodes[b].x)}" y2="${cy(nodes[b].y)}" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/>`;
+  });
+  nodes.forEach((n, i) => {
+    const fill = n.g ? 'var(--ok)' : n.f ? 'var(--fg)' : 'var(--card)';
+    const stroke = i === sel ? '#ffd60a' : 'var(--fg)';
+    s += `<circle cx="${cx(n.x)}" cy="${cy(n.y)}" r="${n.g ? 11 : 9}" fill="${fill}" stroke="${stroke}" stroke-width="${i === sel ? 4 : 2}"/>`;
+  });
+  $('#pt-svg').innerHTML = s;
+}
+$('#pt-svg').addEventListener('click', e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  const fx = (e.clientX - r.left) / r.width * 320, fy = (e.clientY - r.top) / r.height * 200;
+  const c = Math.round((fx - 20) / C), rr = Math.round((fy - 20) / C);
+  if (c < 0 || c >= COLS || rr < 0 || rr >= ROWS) return;
+  pick(c, rr);
+});
+$('#pt-undo').onclick = () => { if (done || !bars.length) return; bars.pop(); msg(''); draw(); };
+$('#pt-reset').onclick = () => setup(li);
+$('#pt-next').onclick = () => setup((li + 1) % LV.length);
+setup(0);
+})();
+</script>
+
+</body></html>
