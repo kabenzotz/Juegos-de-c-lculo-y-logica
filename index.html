@@ -70,10 +70,10 @@ button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 .howto ol,.howto ul{margin:0 0 14px;padding-left:1.2rem}
 .howto li{margin:.3rem 0}
 .howto p{margin:.4rem 0 .6rem}
-#anillos #an-board{display:flex;gap:8px;justify-content:center;align-items:flex-end;padding:16px 6px 8px}
-#anillos .an-tube{position:relative;display:flex;flex-direction:column-reverse;align-items:center;gap:6px;width:54px;height:268px;margin:0;padding:10px 0 8px;min-height:0;background:var(--bg);border:2px solid var(--line);border-top:none;border-radius:0 0 28px 28px;cursor:pointer}
+#anillos #an-board{display:flex;gap:4px;justify-content:center;align-items:flex-end;padding:16px 6px 8px}
+#anillos .an-tube{position:relative;display:flex;flex-direction:column-reverse;align-items:center;gap:6px;width:44px;flex:0 0 44px;height:268px;margin:0;padding:10px 0 8px;min-height:0;box-sizing:border-box;background:var(--bg);border:2px solid var(--line);border-top:none;border-radius:0 0 28px 28px;cursor:pointer}
 #anillos .an-tube::before{content:"";position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:6px;height:100%;background:var(--line);border-radius:3px}
-#anillos .an-ring{position:relative;z-index:1;display:block;flex:none;width:42px;height:16px;border:5px solid;border-radius:50%;transition:transform .15s}
+#anillos .an-ring{position:relative;z-index:1;display:block;flex:none;width:34px;height:14px;border:4px solid;border-radius:50%;transition:transform .15s}
 #anillos .an-ring.lift{transform:translateY(-10px)}
 #anillos .an-tube.sel{outline:3px solid var(--accent);outline-offset:2px}
 #anillos .an-tube.done{border-color:var(--ok)}
@@ -534,7 +534,7 @@ const tokText = v => v;
 function caNew() {
   CA.items = [];
   for (let k = 0; k < 2000 && CA.items.length < NCALC; k++) { const it = calcGen(); if (it) CA.items.push(it); }
-  while (CA.items.length < NCALC) CA.items.push({ t: [6, '×', 7, '+', 8], pos: [1, 3], R: 50 });
+  while (CA.items.length < NCALC) { const it = calcGen(); if (it) CA.items.push(it); else break; }
   CA.idx = 0; CA.ok = 0; CA.t0 = null; CA.finished = false;
   $('#ca-end').hidden = true;
   caShow();
@@ -547,7 +547,7 @@ function caShow() {
   $('#ca-bar').style.width = (CA.idx / NCALC * 100) + '%';
   const html = it.t.map((v, i) => {
     if (!it.pos.includes(i)) return `<span>${tokText(v)}</span>`;
-    if (i % 2 === 0) return `<input class="blank" data-b="${i}" type="number" inputmode="numeric" aria-label="Número oculto" autocomplete="off">`;
+    if (i % 2 === 0) return `<input class="blank" data-b="${i}" type="number" min="1" max="99" step="1" inputmode="numeric" aria-label="Número oculto" autocomplete="off">`;
     return `<select class="blank" data-b="${i}" aria-label="Signo oculto"><option value="">?</option>` +
       OPS.map(o => `<option value="${o}">${o}</option>`).join('') + `</select>`;
   }).join(' ');
@@ -573,6 +573,15 @@ $('#ca-form').onsubmit = e => {
   const vals = blanks.map(b => b.value.trim());
   if (vals.some(v => v === '')) {
     $('#ca-fb').textContent = 'Rellena todos los huecos antes de responder.';
+    $('#ca-fb').className = 'msg bad';
+    return;
+  }
+  const fueraRango = blanks.some(b => {
+    const i = +b.dataset.b;
+    return i % 2 === 0 && !(Number.isInteger(Number(b.value)) && Number(b.value) >= 1 && Number(b.value) <= 99);
+  });
+  if (fueraRango) {
+    $('#ca-fb').textContent = 'Los números deben ser enteros entre 1 y 99.';
     $('#ca-fb').className = 'msg bad';
     return;
   }
